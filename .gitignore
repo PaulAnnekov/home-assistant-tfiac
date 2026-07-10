@@ -1,1 +1,7 @@
 .worktrees/
+.coverage
+.pytest_cache/
+.venv/
+__pycache__/
+htmlcov/
+*.py[cod]
