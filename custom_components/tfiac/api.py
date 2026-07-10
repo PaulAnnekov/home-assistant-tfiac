@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
+import socket
 import time
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
 from xml.etree import ElementTree as ET
 
-from .const import MAX_DATAGRAM_SIZE, OPTION_KEYS
+from .const import MAX_DATAGRAM_SIZE, OPTION_KEYS, PORT
+
+if TYPE_CHECKING:
+    from collections.abc import Collection
+    from ipaddress import IPv4Address
 
 VALID_MODES = frozenset({"heat", "selfFeel", "dehumi", "fan", "cool"})
 VALID_FANS = {"auto": "Auto", "low": "Low", "medium": "Middle", "high": "High"}
@@ -238,3 +245,118 @@ def build_option_command(
         ((option_key, "on" if enabled else "off"),),
         sequence,
     )
+
+
+class TfiacTransport(Protocol):
+    """Transport contract consumed by the integration coordinator."""
+
+    async def async_scan(
+        self,
+        broadcasts: Collection[IPv4Address],
+        timeout: float,
+    ) -> dict[str, TfiacState]:
+        """Discover and return the first valid state for every identity."""
+        raise NotImplementedError
+
+    async def async_query(self, host: str, timeout: float) -> TfiacState:
+        """Query and return one device's confirmed state."""
+        raise NotImplementedError
+
+    async def async_send(self, host: str, payload: bytes, timeout: float) -> None:
+        """Send a command and require a device acknowledgement."""
+        raise NotImplementedError
+
+
+class UdpTfiacTransport:
+    """Dependency-free asyncio transport for the TFIAC UDP protocol."""
+
+    def __init__(self, port: int = PORT) -> None:
+        """Initialize a transport targeting one UDP port."""
+        self._port = port
+
+    @staticmethod
+    def _socket(*, broadcast: bool = False) -> socket.socket:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setblocking(False)  # noqa: FBT003
+        if broadcast:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        return sock
+
+    async def async_scan(
+        self,
+        broadcasts: Collection[IPv4Address],
+        timeout: float,
+    ) -> dict[str, TfiacState]:
+        """Broadcast one request and collect distinct valid device states."""
+        destinations = sorted({str(address) for address in broadcasts})
+        if not destinations:
+            return {}
+        loop = asyncio.get_running_loop()
+        sock = self._socket(broadcast=True)
+        devices: dict[str, TfiacState] = {}
+        deadline = loop.time() + timeout
+        try:
+            sock.bind(("0.0.0.0", 0))  # noqa: S104
+            request = build_status_request(new_sequence())
+            for host in destinations:
+                await loop.sock_sendto(sock, request, (host, self._port))
+            try:
+                async with asyncio.timeout_at(deadline):
+                    while True:
+                        payload, address = await loop.sock_recvfrom(
+                            sock,
+                            MAX_DATAGRAM_SIZE,
+                        )
+                        try:
+                            state = parse_status(payload, address[0])
+                        except TfiacProtocolError:
+                            continue
+                        devices.setdefault(state.device_id, state)
+            except TimeoutError:
+                return devices
+        finally:
+            sock.close()
+
+    async def async_query(self, host: str, timeout: float) -> TfiacState:
+        """Request and return a valid status response from one host."""
+        loop = asyncio.get_running_loop()
+        sock = self._socket()
+        deadline = loop.time() + timeout
+        try:
+            await loop.sock_sendto(
+                sock,
+                build_status_request(new_sequence()),
+                (host, self._port),
+            )
+            async with asyncio.timeout_at(deadline):
+                while True:
+                    payload, address = await loop.sock_recvfrom(
+                        sock,
+                        MAX_DATAGRAM_SIZE,
+                    )
+                    if address[0] != host:
+                        continue
+                    try:
+                        return parse_status(payload, address[0])
+                    except TfiacProtocolError:
+                        continue
+        finally:
+            sock.close()
+
+    async def async_send(self, host: str, payload: bytes, timeout: float) -> None:
+        """Send a command and require any acknowledgement from that host."""
+        loop = asyncio.get_running_loop()
+        sock = self._socket()
+        deadline = loop.time() + timeout
+        try:
+            await loop.sock_sendto(sock, payload, (host, self._port))
+            async with asyncio.timeout_at(deadline):
+                while True:
+                    _response, address = await loop.sock_recvfrom(
+                        sock,
+                        MAX_DATAGRAM_SIZE,
+                    )
+                    if address[0] == host:
+                        return
+        finally:
+            sock.close()
