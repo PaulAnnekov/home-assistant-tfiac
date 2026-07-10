@@ -23,5 +23,35 @@
     "command_failed": {
       "message": "Command failed for {device}"
     }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "error_code": {
+        "name": "Error code"
+      }
+    },
+    "switch": {
+      "eco": {
+        "name": "Eco"
+      },
+      "turbo": {
+        "name": "Turbo"
+      },
+      "display": {
+        "name": "Display"
+      },
+      "health": {
+        "name": "Health"
+      },
+      "anti_mildew": {
+        "name": "Anti-mildew"
+      },
+      "beep": {
+        "name": "Beep"
+      }
+    }
   }
 }
