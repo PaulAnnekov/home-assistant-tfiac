@@ -160,7 +160,8 @@ class TfiacCoordinator(DataUpdateCoordinator[dict[str, TfiacDevice]]):
         states = await self._transport.async_scan(broadcasts, RESPONSE_WINDOW)
         for device in self._devices.values():
             device.missed_scans += 1
-            device.available = device.missed_scans < MAX_MISSED_SCANS
+            if device.available:
+                device.available = device.missed_scans < MAX_MISSED_SCANS
         seen: set[str] = set()
         for state in states.values():
             if state.device_id in seen:

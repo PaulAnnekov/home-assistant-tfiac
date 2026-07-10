@@ -1,3 +1,27 @@
 {
-  "title": "TFIAC"
+  "title": "TFIAC",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Discover TFIAC devices",
+        "description": "Search enabled IPv4 networks for TFIAC air conditioners."
+      },
+      "confirm": {
+        "title": "Add TFIAC network",
+        "description": "Discovered devices: {devices}"
+      }
+    },
+    "error": {
+      "no_devices_found": "No TFIAC devices were found",
+      "cannot_connect": "Could not scan the local network"
+    },
+    "abort": {
+      "single_instance_allowed": "Only one TFIAC network entry is allowed"
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Command failed for {device}"
+    }
+  }
 }
