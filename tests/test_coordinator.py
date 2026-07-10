@@ -38,6 +38,7 @@ class FakeTransport:
         """Initialize configurable results and command observations."""
         self.scan_result: dict[str, TfiacState] = {}
         self.query_result: TfiacState | BaseException | None = None
+        self.query_results: list[TfiacState | BaseException] = []
         self.send_error: BaseException | None = None
         self.sent_hosts: list[str] = []
         self.sent_payloads: list[bytes] = []
@@ -74,11 +75,13 @@ class FakeTransport:
         assert host in self.sent_hosts
         assert timeout > 0
         await asyncio.sleep(0)
-        self.commands_in_flight -= 1
-        if isinstance(self.query_result, BaseException):
-            raise self.query_result
-        assert self.query_result is not None
-        return self.query_result
+        result = self.query_results.pop(0) if self.query_results else self.query_result
+        if not self.query_results:
+            self.commands_in_flight -= 1
+        if isinstance(result, BaseException):
+            raise result
+        assert result is not None
+        return result
 
 
 async def _broadcasts() -> set[IPv4Address]:
@@ -272,13 +275,32 @@ async def test_confirmation_mismatch_keeps_cached_state(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     fake_transport: FakeTransport,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An acknowledgement without the requested state is a failed command."""
+    monkeypatch.setattr("custom_components.tfiac.coordinator.COMMAND_TIMEOUT", 0.01)
+    monkeypatch.setattr(
+        "custom_components.tfiac.coordinator.CONFIRMATION_POLL_INTERVAL",
+        0.001,
+    )
     coordinator = await _ready_coordinator(hass, entry, fake_transport)
     fake_transport.query_result = STATE_A
     with pytest.raises(TfiacCommandError):
         await coordinator.async_set_core("tac_a", power=True)
     assert coordinator.data["tac_a"].state == STATE_A
+
+
+async def test_command_waits_for_delayed_confirmation(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    fake_transport: FakeTransport,
+) -> None:
+    """Firmware may report its previous state before a command settles."""
+    coordinator = await _ready_coordinator(hass, entry, fake_transport)
+    confirmed = replace(STATE_A, power=True)
+    fake_transport.query_results = [STATE_A, confirmed]
+    await coordinator.async_set_core("tac_a", power=True)
+    assert coordinator.data["tac_a"].state == confirmed
 
 
 async def test_per_device_command_lock_serializes_operations(

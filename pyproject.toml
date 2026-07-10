@@ -13,4 +13,5 @@ select = ["ALL"]
 ignore = ["ASYNC109", "COM812", "D203", "D213", "EM101", "EM102", "TRY003"]
 
 [tool.ruff.lint.per-file-ignores]
+"scripts/**/*.py" = ["T201"]
 "tests/**/*.py" = ["FBT003", "PLR2004", "S101", "S314"]

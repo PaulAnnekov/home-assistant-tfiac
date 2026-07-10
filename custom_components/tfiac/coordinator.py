@@ -26,6 +26,7 @@ from .api import (
 from .const import (
     COMMAND_TIMEOUT,
     CONF_KNOWN_DEVICES,
+    CONFIRMATION_POLL_INTERVAL,
     DOMAIN,
     MAX_MISSED_SCANS,
     NAME,
@@ -207,11 +208,24 @@ class TfiacCoordinator(DataUpdateCoordinator[dict[str, TfiacDevice]]):
             raise self._command_error(device)
         try:
             await self._transport.async_send(host, payload, COMMAND_TIMEOUT)
-            confirmed = await self._transport.async_query(host, COMMAND_TIMEOUT)
         except (TimeoutError, TfiacProtocolError) as error:
             raise self._command_error(device) from error
-        if confirmed.device_id != device.device_id or not predicate(confirmed):
-            raise self._command_error(device)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + COMMAND_TIMEOUT
+        while True:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                raise self._command_error(device)
+            try:
+                confirmed = await self._transport.async_query(
+                    host,
+                    min(RESPONSE_WINDOW, remaining),
+                )
+            except (TimeoutError, TfiacProtocolError) as error:
+                raise self._command_error(device) from error
+            if confirmed.device_id == device.device_id and predicate(confirmed):
+                break
+            await asyncio.sleep(min(CONFIRMATION_POLL_INTERVAL, remaining))
         self._apply_state(confirmed)
         self._persist_devices()
         self.async_set_updated_data(self._devices.copy())
