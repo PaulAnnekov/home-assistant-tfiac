@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="TFIAC air conditioner">
+  <circle cx="128" cy="128" r="116" fill="#14213d"/>
+  <g fill="none" stroke="#38bdf8" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke-width="12">
+      <path d="M128 52v152M62 90l132 76M62 166l132-76"/>
+    </g>
+    <g stroke-width="8">
+      <path d="M108 68l20 18 20-18M108 188l20-18 20 18"/>
+      <path d="M70 116l27-6-7-26M166 172l-7-26 27-6"/>
+      <path d="M70 140l27 6-7 26M166 84l-7 26 27 6"/>
+    </g>
+  </g>
+  <circle cx="128" cy="128" r="15" fill="#f8fafc"/>
+</svg>
