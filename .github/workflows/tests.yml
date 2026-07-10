@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install development dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Check formatting
+        run: ruff format --check custom_components tests scripts
+      - name: Lint
+        run: ruff check custom_components tests scripts
+      - name: Test with coverage
+        run: pytest --cov=custom_components.tfiac --cov-report=term-missing --cov-fail-under=95

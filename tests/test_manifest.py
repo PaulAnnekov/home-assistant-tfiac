@@ -14,5 +14,6 @@ def test_manifest_is_dependency_free() -> None:
     assert manifest["dependencies"] == ["network"]
     assert manifest["integration_type"] == "hub"
     assert manifest["iot_class"] == "local_polling"
+    assert manifest["single_config_entry"] is True
     assert manifest["version"] == "0.1.0"
     assert "requirements" not in manifest

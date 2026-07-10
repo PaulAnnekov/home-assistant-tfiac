@@ -118,3 +118,8 @@ async def test_scan_ignores_invalid_datagram(
     """Noise on the discovery port does not fail the entire scan."""
     transport = UdpTfiacTransport(port=invalid_loopback_server.port)
     assert await transport.async_scan({IPv4Address("127.0.0.1")}, timeout=0.05) == {}
+
+
+async def test_scan_without_broadcasts_returns_immediately() -> None:
+    """No enabled IPv4 networks means no socket needs to be opened."""
+    assert await UdpTfiacTransport().async_scan(set(), timeout=0.1) == {}

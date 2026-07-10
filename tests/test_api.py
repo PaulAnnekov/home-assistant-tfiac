@@ -14,6 +14,7 @@ from custom_components.tfiac.api import (
     normalize_device_id,
     parse_status,
 )
+from custom_components.tfiac.const import MAX_DATAGRAM_SIZE
 
 STATUS = Path("tests/fixtures/status.xml").read_bytes()
 
@@ -90,3 +91,70 @@ def test_build_messages() -> None:
 def test_normalize_device_id() -> None:
     """Device identity is stable across whitespace and case changes."""
     assert normalize_device_id(" TAC_TEST01 ") == "tac_test01"
+
+
+def test_optional_outdoor_temperature_is_tolerant() -> None:
+    """Missing, malformed, and non-finite optional telemetry stays optional."""
+    missing = STATUS.replace(b"<OutdoorTemp>86</OutdoorTemp>", b"")
+    malformed = STATUS.replace(
+        b"<OutdoorTemp>86</OutdoorTemp>",
+        b"<OutdoorTemp>unknown</OutdoorTemp>",
+    )
+    non_finite = STATUS.replace(
+        b"<OutdoorTemp>86</OutdoorTemp>",
+        b"<OutdoorTemp>nan</OutdoorTemp>",
+    )
+    assert parse_status(missing, "192.0.2.1").outdoor_temperature is None
+    assert parse_status(malformed, "192.0.2.1").outdoor_temperature is None
+    assert parse_status(non_finite, "192.0.2.1").outdoor_temperature is None
+
+
+def test_middle_fan_spelling_is_normalized() -> None:
+    """The protocol's Middle spelling maps to HA's medium fan mode."""
+    payload = STATUS.replace(
+        b"<WindSpeed>Auto</WindSpeed>",
+        b"<WindSpeed>Middle</WindSpeed>",
+    )
+    assert parse_status(payload, "192.0.2.1").fan_mode == "medium"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b'<msg msgid="statusUpdateMsg"></msg>',
+        STATUS.replace(b"<TurnOn>off</TurnOn>", b"<TurnOn>maybe</TurnOn>"),
+        STATUS.replace(b"<SetTemp>72</SetTemp>", b"<SetTemp>unknown</SetTemp>"),
+        STATUS.replace(b"<IndoorTemp>74</IndoorTemp>", b"<IndoorTemp>nan</IndoorTemp>"),
+        b"x" * (MAX_DATAGRAM_SIZE + 1),
+    ],
+)
+def test_reject_additional_invalid_status_boundaries(payload: bytes) -> None:
+    """Required fields, finite temperatures, and datagram limits are enforced."""
+    with pytest.raises(TfiacProtocolError):
+        parse_status(payload, "192.0.2.1")
+
+
+def test_reject_empty_device_identity() -> None:
+    """An empty protocol identity cannot become a Home Assistant unique ID."""
+    with pytest.raises(TfiacProtocolError):
+        normalize_device_id("  ")
+
+
+def test_reject_invalid_builder_inputs() -> None:
+    """Message builders reject values outside the verified wire vocabulary."""
+    state = parse_status(STATUS, "192.0.2.42")
+    invalid_builders = (
+        lambda: build_status_request("short"),
+        lambda: build_core_command(state, sequence="1234567", mode="invalid"),
+        lambda: build_core_command(state, sequence="1234567", fan_mode="invalid"),
+        lambda: build_core_command(
+            state,
+            sequence="1234567",
+            target_temperature=float("inf"),
+        ),
+        lambda: build_swing_command("invalid", "1234567"),
+        lambda: build_option_command("unknown", True, "1234567"),
+    )
+    for builder in invalid_builders:
+        with pytest.raises(TfiacProtocolError):
+            builder()
