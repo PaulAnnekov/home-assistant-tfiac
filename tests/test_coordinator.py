@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -226,6 +227,29 @@ async def test_capability_expansion_dispatches_entity_signal(
     assert coordinator.data["tac_a"].capabilities == frozenset(
         {"Opt_ECO", "Opt_display"}
     )
+
+
+async def test_new_device_is_public_before_entity_signal(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    fake_transport: FakeTransport,
+) -> None:
+    """Dynamic platform callbacks can access a newly signaled device immediately."""
+    fake_transport.scan_result = {"tac_a": STATE_A}
+    coordinator = _coordinator(hass, entry, fake_transport)
+    await coordinator.async_refresh()
+    seen_names: list[str] = []
+
+    @callback
+    def record_name(device_id: str) -> None:
+        seen_names.append(coordinator.data[device_id].name)
+
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, SIGNAL_ENTITIES_CHANGED, record_name)
+    )
+    fake_transport.scan_result = {"tac_a": STATE_A, "tac_b": STATE_B}
+    await coordinator.async_refresh()
+    assert seen_names == ["TAC_B"]
 
 
 async def _ready_coordinator(

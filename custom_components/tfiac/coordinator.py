@@ -128,7 +128,7 @@ class TfiacCoordinator(DataUpdateCoordinator[dict[str, TfiacDevice]]):
             data={**self._entry.data, CONF_KNOWN_DEVICES: serialized},
         )
 
-    def _apply_state(self, state: TfiacState) -> None:
+    def _apply_state(self, state: TfiacState) -> bool:
         device = self._devices.get(state.device_id)
         if device is None:
             device = self._devices[state.device_id] = TfiacDevice(
@@ -136,25 +136,17 @@ class TfiacCoordinator(DataUpdateCoordinator[dict[str, TfiacDevice]]):
                 name=state.name,
                 capabilities=state.capabilities,
             )
-            async_dispatcher_send(
-                self.hass,
-                SIGNAL_ENTITIES_CHANGED,
-                state.device_id,
-            )
+            entities_changed = True
         else:
             expanded = state.capabilities - device.capabilities
             device.capabilities |= state.capabilities
             device.name = state.name
-            if expanded:
-                async_dispatcher_send(
-                    self.hass,
-                    SIGNAL_ENTITIES_CHANGED,
-                    state.device_id,
-                )
+            entities_changed = bool(expanded)
         device.state = state
         device.host = state.host
         device.missed_scans = 0
         device.available = True
+        return entities_changed
 
     async def _async_update_data(self) -> dict[str, TfiacDevice]:
         broadcasts = await self._broadcast_provider()
@@ -164,6 +156,7 @@ class TfiacCoordinator(DataUpdateCoordinator[dict[str, TfiacDevice]]):
             if device.available:
                 device.available = device.missed_scans < MAX_MISSED_SCANS
         seen: set[str] = set()
+        entity_changes: list[str] = []
         for state in states.values():
             if state.device_id in seen:
                 if state.device_id not in self._warned_duplicate_ids:
@@ -175,9 +168,18 @@ class TfiacCoordinator(DataUpdateCoordinator[dict[str, TfiacDevice]]):
                     self._warned_duplicate_ids.add(state.device_id)
                 continue
             seen.add(state.device_id)
-            self._apply_state(state)
+            if self._apply_state(state):
+                entity_changes.append(state.device_id)
+        snapshot = self._devices.copy()
+        self.data = snapshot
         self._persist_devices()
-        return self._devices.copy()
+        for device_id in entity_changes:
+            async_dispatcher_send(
+                self.hass,
+                SIGNAL_ENTITIES_CHANGED,
+                device_id,
+            )
+        return snapshot
 
     def _command_error(self, device: TfiacDevice) -> TfiacCommandError:
         return TfiacCommandError(
@@ -226,9 +228,15 @@ class TfiacCoordinator(DataUpdateCoordinator[dict[str, TfiacDevice]]):
             if confirmed.device_id == device.device_id and predicate(confirmed):
                 break
             await asyncio.sleep(min(CONFIRMATION_POLL_INTERVAL, remaining))
-        self._apply_state(confirmed)
+        entities_changed = self._apply_state(confirmed)
         self._persist_devices()
         self.async_set_updated_data(self._devices.copy())
+        if entities_changed:
+            async_dispatcher_send(
+                self.hass,
+                SIGNAL_ENTITIES_CHANGED,
+                device.device_id,
+            )
 
     async def async_set_core(
         self,
