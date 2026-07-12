@@ -51,6 +51,17 @@ entities are restored from persisted capability metadata when an AC is offline.
 The outdoor-temperature field is exposed without interpretation. Some devices may
 report implausible or changing values when no usable outdoor probe is present.
 
+## Screenshots
+
+Device page with climate controls, optional switches, diagnostics, and recent
+activity:
+
+![TFIAC device page](docs/screenshots/device-page.png)
+
+Climate control:
+
+![TFIAC climate control](docs/screenshots/climate-control.png)
+
 ## Troubleshooting
 
 If no devices are found:
