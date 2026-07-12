@@ -1,0 +1,57 @@
+{
+  "title": "TFIAC",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Пошук пристроїв TFIAC",
+        "description": "Пошук кондиціонерів TFIAC у доступних мережах IPv4."
+      },
+      "confirm": {
+        "title": "Додати мережу TFIAC",
+        "description": "Знайдені пристрої: {devices}"
+      }
+    },
+    "error": {
+      "no_devices_found": "Пристроїв TFIAC не знайдено",
+      "cannot_connect": "Не вдалося просканувати локальну мережу"
+    },
+    "abort": {
+      "single_instance_allowed": "Дозволено лише один запис мережі TFIAC"
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Не вдалося виконати команду для пристрою {device}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Зовнішня температура"
+      },
+      "error_code": {
+        "name": "Код помилки"
+      }
+    },
+    "switch": {
+      "eco": {
+        "name": "Екорежим"
+      },
+      "turbo": {
+        "name": "Турбо"
+      },
+      "display": {
+        "name": "Дисплей"
+      },
+      "health": {
+        "name": "Іонізатор"
+      },
+      "anti_mildew": {
+        "name": "Захист від цвілі"
+      },
+      "beep": {
+        "name": "Звуковий сигнал"
+      }
+    }
+  }
+}
