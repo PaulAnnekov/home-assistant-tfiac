@@ -68,7 +68,7 @@ async def _broadcasts() -> set[IPv4Address]:
 
 @pytest.fixture
 async def coordinator(hass: HomeAssistant) -> TfiacCoordinator:
-    """Return a coordinator containing the captured live device state."""
+    """Return a coordinator containing synthetic device state."""
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)
     result = TfiacCoordinator(hass, entry, _StateTransport(STATE), _broadcasts)

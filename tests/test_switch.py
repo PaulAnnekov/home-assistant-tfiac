@@ -92,7 +92,7 @@ async def _platform_entities(
     return entities
 
 
-async def test_captured_capabilities_create_six_switches(hass: HomeAssistant) -> None:
+async def test_synthetic_capabilities_create_six_switches(hass: HomeAssistant) -> None:
     """Only the six explicitly verified options become controls."""
     entities = await _platform_entities(hass, await _coordinator(hass))
     protocol_keys = {entity.entity_description.protocol_key for entity in entities}

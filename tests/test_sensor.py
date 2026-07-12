@@ -28,7 +28,7 @@ STATE = parse_status(STATUS, "192.0.2.42")
 
 
 class _StateTransport:
-    """Return the captured state during coordinator discovery."""
+    """Return synthetic state during coordinator discovery."""
 
     async def async_scan(
         self,
@@ -47,7 +47,7 @@ async def _broadcasts() -> set[IPv4Address]:
 
 @pytest.fixture
 async def coordinator(hass: HomeAssistant) -> TfiacCoordinator:
-    """Return a coordinator containing the captured device."""
+    """Return a coordinator containing the synthetic device."""
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)
     result = TfiacCoordinator(hass, entry, _StateTransport(), _broadcasts)
@@ -87,7 +87,7 @@ async def test_sensor_metadata_and_values(
     outdoor = sensors["outdoor_temperature"]
     error = sensors["error_code"]
     assert outdoor.unique_id == "tac_test01_outdoor_temperature"
-    assert outdoor.native_value == 37
+    assert outdoor.native_value == 86
     assert outdoor.native_unit_of_measurement == UnitOfTemperature.FAHRENHEIT
     assert outdoor.device_class is SensorDeviceClass.TEMPERATURE
     assert outdoor.state_class is SensorStateClass.MEASUREMENT

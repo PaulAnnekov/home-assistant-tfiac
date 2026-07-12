@@ -1,4 +1,4 @@
-"""Tests for the reversible live TFIAC validation harness."""
+"""Tests for the reversible TFIAC validation harness."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ class _ExerciseTransport:
         fail_at: int | None = None,
         confirmation_delay_queries: int = 0,
     ) -> None:
-        """Initialize with captured state and an optional one-shot failure."""
+        """Initialize with synthetic state and an optional one-shot failure."""
         self.state = INITIAL
         self.fail_at = fail_at
         self.send_count = 0

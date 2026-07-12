@@ -19,8 +19,8 @@ from custom_components.tfiac.const import MAX_DATAGRAM_SIZE
 STATUS = Path("tests/fixtures/status.xml").read_bytes()
 
 
-def test_parse_live_status() -> None:
-    """A captured device response is normalized without losing capabilities."""
+def test_parse_synthetic_status() -> None:
+    """A synthetic device response is normalized without losing capabilities."""
     state = parse_status(STATUS, "192.0.2.42")
     assert state.device_id == "tac_test01"
     assert state.name == "TAC_TEST01"

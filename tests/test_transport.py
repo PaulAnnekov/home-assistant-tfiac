@@ -64,7 +64,7 @@ async def _start_server(response: bytes, *, duplicate: bool = False) -> _Loopbac
 
 @pytest.fixture
 async def loopback_server(socket_enabled: None) -> AsyncIterator[_LoopbackServer]:
-    """Serve the captured status response twice to exercise deduplication."""
+    """Serve the synthetic status response twice to exercise deduplication."""
     del socket_enabled
     server = await _start_server(STATUS, duplicate=True)
     yield server
