@@ -1,5 +1,6 @@
 [tool.pytest.ini_options]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers -p no:respx"
+asyncio_default_fixture_loop_scope = "function"
 asyncio_mode = "auto"
 pythonpath = ["."]
 testpaths = ["tests"]
@@ -10,7 +11,7 @@ line-length = 88
 
 [tool.ruff.lint]
 select = ["ALL"]
-ignore = ["ASYNC109", "COM812", "D203", "D213", "EM101", "EM102", "TRY003"]
+ignore = ["ASYNC109", "COM812", "CPY001", "D203", "D213", "EM101", "EM102", "TRY003"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/**/*.py" = ["T201"]

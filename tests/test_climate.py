@@ -23,7 +23,7 @@ from homeassistant.components.climate.const import (
 )
 from homeassistant.const import Platform, UnitOfTemperature
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tfiac.api import TfiacState, parse_status
 from custom_components.tfiac.climate import TfiacClimate

@@ -9,7 +9,7 @@ manages multiple AC units.
 
 ## Requirements
 
-- Home Assistant 2026.7.0 or newer.
+- Home Assistant 2026.11.0 or newer.
 - Home Assistant and the AC units must be reachable on the same IPv4 LAN.
 - UDP port 7777 and IPv4 broadcast traffic must be allowed between them.
 

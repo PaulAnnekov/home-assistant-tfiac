@@ -6,7 +6,7 @@ from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tfiac import PLATFORMS, async_unload_entry
 from custom_components.tfiac.const import CONF_KNOWN_DEVICES, DOMAIN
