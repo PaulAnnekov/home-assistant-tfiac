@@ -41,6 +41,18 @@ SWING_MODES = [SWING_OFF, SWING_HORIZONTAL, SWING_VERTICAL, SWING_BOTH]
 
 MIN_TEMPERATURE = 61.0
 MAX_TEMPERATURE = 88.0
+MIN_TEMPERATURE_C = 16.0
+MAX_TEMPERATURE_C = 31.0
+
+
+def _to_celsius(value: float) -> float:
+    """Return the whole Celsius degree behind a whole Fahrenheit value."""
+    return float(round((value - 32) / 1.8))
+
+
+def _to_fahrenheit(value: float) -> float:
+    """Return the whole Fahrenheit degree the AC uses for a Celsius value."""
+    return float(round(value * 1.8 + 32))
 
 
 async def async_setup_entry(
@@ -62,9 +74,6 @@ class TfiacClimate(TfiacEntity, ClimateEntity):
     """Climate controls backed only by confirmed coordinator state."""
 
     _attr_name = None
-    _attr_temperature_unit = UnitOfTemperature.FAHRENHEIT
-    _attr_min_temp = MIN_TEMPERATURE
-    _attr_max_temp = MAX_TEMPERATURE
     _attr_hvac_modes: ClassVar[list[HVACMode]] = [HVACMode.OFF, *HVAC_TO_HA.values()]
     _attr_fan_modes: ClassVar[list[str]] = FAN_MODES
     _attr_swing_modes: ClassVar[list[str]] = SWING_MODES
@@ -79,6 +88,20 @@ class TfiacClimate(TfiacEntity, ClimateEntity):
     def __init__(self, coordinator: TfiacCoordinator, device_id: str) -> None:
         """Initialize the primary climate entity."""
         super().__init__(coordinator, device_id, "climate")
+        # The protocol only knows whole Fahrenheit degrees. On a Celsius system,
+        # convert here: Home Assistant's own conversion sends fractions such as
+        # 71.6, which the AC rounds, so the command never gets confirmed.
+        self._celsius = (
+            coordinator.hass.config.units.temperature_unit == UnitOfTemperature.CELSIUS
+        )
+        if self._celsius:
+            self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+            self._attr_min_temp = MIN_TEMPERATURE_C
+            self._attr_max_temp = MAX_TEMPERATURE_C
+        else:
+            self._attr_native_temperature_unit = UnitOfTemperature.FAHRENHEIT
+            self._attr_min_temp = MIN_TEMPERATURE
+            self._attr_max_temp = MAX_TEMPERATURE
 
     @property
     def _state(self) -> TfiacState | None:
@@ -90,18 +113,27 @@ class TfiacClimate(TfiacEntity, ClimateEntity):
         return {"host": self.device.host} if self.device.host else None
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the last confirmed indoor temperature."""
-        return self._state.current_temperature if self._state else None
+        if self._state is None:
+            return None
+        value = self._state.current_temperature
+        # A reading, not a setting: keep one decimal.
+        return round((value - 32) / 1.8, 1) if self._celsius else value
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the last confirmed target temperature."""
-        return self._state.target_temperature if self._state else None
+        if self._state is None:
+            return None
+        value = self._state.target_temperature
+        return _to_celsius(value) if self._celsius else value
 
     @property
     def target_temperature_step(self) -> float:
         """Return whole- or half-degree support reported by the device."""
+        if self._celsius:
+            return 1.0
         return 0.5 if self._state and self._state.half_degree else 1.0
 
     @property
@@ -126,6 +158,8 @@ class TfiacClimate(TfiacEntity, ClimateEntity):
     async def async_set_temperature(self, **kwargs: float) -> None:
         """Set the target temperature through confirmed coordinator control."""
         temperature = float(kwargs[ATTR_TEMPERATURE])
+        if self._celsius:
+            temperature = _to_fahrenheit(temperature)
         await self.coordinator.async_set_core(
             self._device_id,
             target_temperature=temperature,
