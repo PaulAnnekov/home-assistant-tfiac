@@ -23,6 +23,7 @@ from homeassistant.components.climate.const import (
 )
 from homeassistant.const import Platform, UnitOfTemperature
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tfiac.api import TfiacState, parse_status
@@ -69,6 +70,7 @@ async def _broadcasts() -> set[IPv4Address]:
 @pytest.fixture
 async def coordinator(hass: HomeAssistant) -> TfiacCoordinator:
     """Return a coordinator containing synthetic device state."""
+    hass.config.units = US_CUSTOMARY_SYSTEM
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)
     result = TfiacCoordinator(hass, entry, _StateTransport(STATE), _broadcasts)
@@ -83,7 +85,7 @@ def test_climate_identity_and_cached_properties(
     entity = TfiacClimate(coordinator, STATE.device_id)
     assert entity.unique_id == "tac_test01_climate"
     assert entity.extra_state_attributes == {"host": "192.0.2.42"}
-    assert entity.temperature_unit == UnitOfTemperature.FAHRENHEIT
+    assert entity.native_temperature_unit == UnitOfTemperature.FAHRENHEIT
     assert entity.min_temp == 61
     assert entity.max_temp == 88
     assert entity.target_temperature_step == 1
@@ -103,8 +105,8 @@ def test_climate_identity_and_cached_properties(
         SWING_VERTICAL,
         SWING_BOTH,
     ]
-    assert entity.current_temperature == 74
-    assert entity.target_temperature == 72
+    assert entity.native_current_temperature == 74
+    assert entity.native_target_temperature == 72
 
 
 def test_climate_mode_mappings_and_availability(
