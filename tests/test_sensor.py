@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfTemperature
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tfiac.api import TfiacState, parse_status
 from custom_components.tfiac.const import CONF_KNOWN_DEVICES, DOMAIN

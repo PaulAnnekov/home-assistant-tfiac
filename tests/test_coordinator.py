@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.tfiac.api import TfiacState, parse_status
 from custom_components.tfiac.const import SIGNAL_ENTITIES_CHANGED
